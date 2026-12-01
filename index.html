@@ -1,0 +1,142 @@
+ <!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🍽️ ক্যান্টিন হিসাব</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+    <header class="header">
+        <h1>🍽️ ক্যান্টিন হিসাব <span>— ট্র্যাক আপনার খরচ</span></h1>
+        <div class="header-actions">
+            <button class="theme-btn" onclick="toggleTheme()" title="থিম পরিবর্তন">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <div id="toast" class="toast">
+        <span id="toastIcon">✅</span>
+        <span id="toastMsg">মেসেজ</span>
+    </div>
+
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('add')"><i class="fas fa-plus-circle"></i> যোগ করুন</button>
+        <button class="tab-btn" onclick="switchTab('list')"><i class="fas fa-list-ul"></i> খরচের তালিকা</button>
+        <button class="tab-btn" onclick="switchTab('stats')"><i class="fas fa-chart-simple"></i> পরিসংখ্যান</button>
+        <button class="tab-btn" onclick="switchTab('budget')"><i class="fas fa-wallet"></i> বাজেট</button>
+    </div>
+
+    <!-- ===== ট্যাব ১: যোগ ===== -->
+    <div id="tab-add" class="tab-content active">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-calendar-alt"></i> নতুন এন্ট্রি</div>
+            <div class="row">
+                <input type="date" id="itemDate" />
+                <select id="itemShift" onchange="loadItemsByShift()">
+                    <option value="সকাল">🌅 সকাল</option>
+                    <option value="দুপুর" selected>☀️ দুপুর</option>
+                    <option value="রাত">🌙 রাত</option>
+                </select>
+                <span class="selected-badge" id="selectedCount">✅ সিলেক্ট: ০</span>
+            </div>
+            <div id="itemCheckboxes" class="item-grid"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+                <button class="btn btn-success" onclick="addSelectedItems()"><i class="fas fa-check"></i> সিলেক্টেড যোগ করুন</button>
+                <button class="btn btn-danger" onclick="clearAll()"><i class="fas fa-trash-alt"></i> সব মুছুন</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+                <button class="btn btn-info" onclick="backupData()"><i class="fas fa-download"></i> ব্যাকআপ নিন</button>
+                <button class="btn btn-warning" onclick="document.getElementById('restoreInput').click()"><i class="fas fa-upload"></i> ব্যাকআপ রিস্টোর</button>
+                <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreData(event)" />
+                <button class="btn btn-primary" onclick="exportCSV()"><i class="fas fa-file-excel"></i> CSV এক্সপোর্ট</button>
+                <span style="font-size:12px;color:var(--text-light);display:flex;align-items:center;gap:4px;">
+                    <i class="fas fa-lock"></i> ডেটা নিরাপদ
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ট্যাব ২: তালিকা ===== -->
+    <div id="tab-list" class="tab-content">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-list-ul"></i> খরচের তালিকা</div>
+            <div class="filter-bar">
+                <button class="filter-btn active" data-shift="সব" onclick="filterTable('সব')">সব</button>
+                <button class="filter-btn" data-shift="সকাল" onclick="filterTable('সকাল')">🌅 সকাল</button>
+                <button class="filter-btn" data-shift="দুপুর" onclick="filterTable('দুপুর')">☀️ দুপুর</button>
+                <button class="filter-btn" data-shift="রাত" onclick="filterTable('রাত')">🌙 রাত</button>
+                <input class="search-box" type="text" id="searchInput" placeholder="🔍 আইটেম খুঁজুন..." oninput="render()" />
+                <span class="filter-total" id="filterTotal">ফিল্টার: ০ টাকা</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>তারিখ</th><th>বেলা</th><th>আইটেম</th><th>পরিমাণ</th><th>দাম</th><th style="text-align:center;">অ্যাকশন</th></tr></thead>
+                    <tbody id="itemList"></tbody>
+                </table>
+            </div>
+            <div class="total-amount" id="totalAmount">মোট: ০ টাকা</div>
+        </div>
+    </div>
+
+    <!-- ===== ট্যাব ৩: পরিসংখ্যান ===== -->
+    <div id="tab-stats" class="tab-content">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-chart-pie"></i> খরচের পরিসংখ্যান</div>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="num" id="statToday">০</div><div class="label">📅 আজকের খরচ</div></div>
+                <div class="stat-card"><div class="num" id="statMonth">০</div><div class="label">📆 এই মাসের খরচ</div></div>
+                <div class="stat-card"><div class="num" id="statTotal">০</div><div class="label">💰 মোট খরচ</div></div>
+                <div class="stat-card"><div class="num" id="statEntries">০</div><div class="label">📊 মোট এন্ট্রি</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="fas fa-clock" style="color:var(--warning);"></i> বেলা অনুযায়ী খরচ</div>
+            <div id="shiftStats" style="display:flex;flex-wrap:wrap;gap:14px;padding:4px 0;"></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="fas fa-calendar-alt" style="color:var(--info);"></i> মাস অনুযায়ী খরচ</div>
+            <div id="monthlyBreakdown" class="month-list"></div>
+        </div>
+    </div>
+
+    <!-- ===== ট্যাব ৪: বাজেট ===== -->
+    <div id="tab-budget" class="tab-content">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-wallet" style="color:var(--warning);"></i> দৈনিক বাজেট সেট করুন</div>
+            <div class="budget-input">
+                <input type="number" id="dailyBudgetInput" placeholder="যেমন: 200" min="0" />
+                <button class="btn btn-primary" onclick="setDailyBudget()"><i class="fas fa-save"></i> বাজেট সেট</button>
+                <button class="btn btn-danger" onclick="clearBudget()"><i class="fas fa-times"></i> রিসেট</button>
+            </div>
+            <div style="margin-top:12px;">
+                <span id="budgetDisplay" style="font-weight:500;">বাজেট সেট করা নেই</span>
+                <div class="progress-bar" id="budgetProgressBar">
+                    <div class="fill" id="budgetProgressFill" style="width:0%;"></div>
+                </div>
+                <span id="budgetStatus" style="font-size:13px;color:var(--text-light);"></span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="fas fa-bullseye" style="color:var(--success);"></i> মাসিক বাজেট গোল</div>
+            <div class="budget-input">
+                <input type="number" id="monthlyGoalInput" placeholder="যেমন: 5000" min="0" />
+                <button class="btn btn-success" onclick="setMonthlyGoal()"><i class="fas fa-flag"></i> গোল সেট</button>
+                <button class="btn btn-danger" onclick="clearMonthlyGoal()"><i class="fas fa-times"></i> রিসেট</button>
+            </div>
+            <div style="margin-top:12px;">
+                <span id="monthlyGoalDisplay" style="font-weight:500;">গোল সেট করা নেই</span>
+                <div class="progress-bar">
+                    <div class="fill" id="monthlyGoalFill" style="width:0%;"></div>
+                </div>
+                <span id="monthlyGoalStatus" style="font-size:13px;color:var(--text-light);"></span>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

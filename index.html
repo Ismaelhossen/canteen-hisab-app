@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="bn">
 <head>
     <meta charset="UTF-8" />
@@ -10,7 +10,13 @@
 <body>
 
     <header class="header">
-        <h1>🍽️ ক্যান্টিন হিসাব <span>— ট্র্যাক আপনার খরচ</span></h1>
+        <h1>
+            🍽️ ক্যান্টিন হিসাব
+            <span class="name-badge">
+                <i class="fas fa-crown"></i>
+                <span class="name-text">IsMail</span>
+            </span>
+        </h1>
         <div class="header-actions">
             <button class="theme-btn" onclick="toggleTheme()" title="থিম পরিবর্তন">
                 <i class="fas fa-moon"></i>
@@ -43,18 +49,45 @@
                 </select>
                 <span class="selected-badge" id="selectedCount">✅ সিলেক্ট: ০</span>
             </div>
+            
             <div id="itemCheckboxes" class="item-grid"></div>
-            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
-                <button class="btn btn-success" onclick="addSelectedItems()"><i class="fas fa-check"></i> সিলেক্টেড যোগ করুন</button>
+
+            <div class="action-buttons" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                <button class="btn btn-success" style="flex:1;font-size:15px;padding:12px;" onclick="addSelectedItems()"><i class="fas fa-check"></i> সিলেক্টেড যোগ করুন</button>
                 <button class="btn btn-danger" onclick="clearAll()"><i class="fas fa-trash-alt"></i> সব মুছুন</button>
             </div>
+
+            <div class="accordion-box" id="accCustom">
+                <div class="accordion-header" onclick="toggleAccordion('accCustom')">
+                    <div class="title"><i class="fas fa-pen-to-square"></i> নিজের আইটেম যোগ করুন</div>
+                    <i class="fas fa-chevron-down chevron"></i>
+                </div>
+                <div class="accordion-content">
+                    <div class="custom-item-row">
+                        <input type="text" id="customName" placeholder="আইটেমের নাম..." />
+                        <input type="number" id="customPrice" placeholder="দাম (৳)" min="1" />
+                        <button class="btn btn-info" onclick="addCustomItem()"><i class="fas fa-plus"></i> যোগ</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-box" id="accManage">
+                <div class="accordion-header" onclick="toggleAccordion('accManage')">
+                    <div class="title manage"><i class="fas fa-list-check"></i> মেনু ম্যানেজ (ডিলিট)</div>
+                    <i class="fas fa-chevron-down chevron"></i>
+                </div>
+                <div class="accordion-content">
+                    <div class="menu-manage-list" id="menuManageList"></div>
+                </div>
+            </div>
+
             <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-                <button class="btn btn-info" onclick="backupData()"><i class="fas fa-download"></i> ব্যাকআপ নিন</button>
-                <button class="btn btn-warning" onclick="document.getElementById('restoreInput').click()"><i class="fas fa-upload"></i> ব্যাকআপ রিস্টোর</button>
+                <button class="btn btn-info" onclick="backupData()"><i class="fas fa-download"></i> ব্যাকআপ</button>
+                <button class="btn btn-warning" onclick="document.getElementById('restoreInput').click()"><i class="fas fa-upload"></i> রিস্টোর</button>
                 <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreData(event)" />
-                <button class="btn btn-primary" onclick="exportCSV()"><i class="fas fa-file-excel"></i> CSV এক্সপোর্ট</button>
-                <span style="font-size:12px;color:var(--text-light);display:flex;align-items:center;gap:4px;">
-                    <i class="fas fa-lock"></i> ডেটা নিরাপদ
+                <button class="btn btn-primary" onclick="exportCSV()"><i class="fas fa-file-excel"></i> CSV</button>
+                <span style="font-size:12px;color:var(--text-light);display:flex;align-items:center;gap:4px;margin-left:auto;">
+                    <i class="fas fa-lock"></i> নিরাপদ
                 </span>
             </div>
         </div>
@@ -136,6 +169,47 @@
             </div>
         </div>
     </div>
+
+    <!-- ===== Edit Modal ===== -->
+    <div class="modal-bg" id="editModal">
+        <div class="modal">
+            <div class="modal-head">
+                <h3><i class="fas fa-pen"></i> এন্ট্রি এডিট</h3>
+                <button class="modal-close" onclick="closeEdit()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div>
+                    <label>আইটেম</label>
+                    <input type="text" id="editName" />
+                </div>
+                <div>
+                    <label>দাম (টাকা)</label>
+                    <input type="number" id="editPrice" min="0" />
+                </div>
+                <div>
+                    <label>তারিখ</label>
+                    <input type="date" id="editDate" />
+                </div>
+                <div>
+                    <label>বেলা</label>
+                    <select id="editShift">
+                        <option value="সকাল">সকাল</option>
+                        <option value="দুপুর">দুপুর</option>
+                        <option value="রাত">রাত</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button class="btn btn-danger" onclick="closeEdit()">বাতিল</button>
+                <button class="btn btn-primary" onclick="saveEdit()"><i class="fas fa-save"></i> সেভ</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div>🍽️ ক্যান্টিন হিসাব</div>
+        <span class="sub">আপনার দৈনিক খরচের সঙ্গী</span>
+    </footer>
 
     <script src="script.js"></script>
 </body>

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="bn">
 <head>
     <meta charset="UTF-8" />
@@ -18,9 +18,26 @@
             </span>
         </h1>
         <div class="header-actions">
-            <button class="theme-btn" onclick="toggleTheme()" title="থিম পরিবর্তন">
-                <i class="fas fa-moon"></i>
-            </button>
+            <!-- থিম সিলেক্টর মেনু -->
+            <div class="theme-selector">
+                <button class="theme-btn" onclick="toggleThemeMenu(event)" title="থিম পরিবর্তন">
+                    <i class="fas fa-palette"></i>
+                </button>
+                <div class="theme-menu" id="themeMenu">
+                    <div class="theme-option" onclick="setTheme('light', event)">
+                        <span class="color-dot" style="background: #f6f9fc; border: 1px solid #ccc;"></span> ডিফল্ট
+                    </div>
+                    <div class="theme-option" onclick="setTheme('dark', event)">
+                        <span class="color-dot" style="background: #0f1624;"></span> ডার্ক
+                    </div>
+                    <div class="theme-option" onclick="setTheme('nature', event)">
+                        <span class="color-dot" style="background: #f2fcf5;"></span> গ্রিন
+                    </div>
+                    <div class="theme-option" onclick="setTheme('rose', event)">
+                        <span class="color-dot" style="background: #fff1f2;"></span> পিংক
+                    </div>
+                </div>
+            </div>
         </div>
     </header>
 
@@ -30,10 +47,10 @@
     </div>
 
     <div class="tab-bar">
-        <button class="tab-btn active" onclick="switchTab('add')"><i class="fas fa-plus-circle"></i> যোগ করুন</button>
-        <button class="tab-btn" onclick="switchTab('list')"><i class="fas fa-list-ul"></i> খরচের তালিকা</button>
-        <button class="tab-btn" onclick="switchTab('stats')"><i class="fas fa-chart-simple"></i> পরিসংখ্যান</button>
-        <button class="tab-btn" onclick="switchTab('budget')"><i class="fas fa-wallet"></i> বাজেট</button>
+        <button class="tab-btn active" onclick="switchTab('add', this)"><i class="fas fa-plus-circle"></i> যোগ করুন</button>
+        <button class="tab-btn" onclick="switchTab('list', this)"><i class="fas fa-list-ul"></i> খরচের তালিকা</button>
+        <button class="tab-btn" onclick="switchTab('stats', this)"><i class="fas fa-chart-simple"></i> পরিসংখ্যান</button>
+        <button class="tab-btn" onclick="switchTab('budget', this)"><i class="fas fa-wallet"></i> বাজেট</button>
     </div>
 
     <!-- ===== ট্যাব ১: যোগ ===== -->
@@ -52,9 +69,8 @@
             
             <div id="itemCheckboxes" class="item-grid"></div>
 
-            <div class="action-buttons" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-                <button class="btn btn-success" style="flex:1;font-size:15px;padding:12px;" onclick="addSelectedItems()"><i class="fas fa-check"></i> সিলেক্টেড যোগ করুন</button>
-                <button class="btn btn-danger" onclick="clearAll()"><i class="fas fa-trash-alt"></i> সব মুছুন</button>
+            <div class="action-buttons">
+                <button class="btn btn-success btn-full" onclick="addSelectedItems()"><i class="fas fa-check"></i> সিলেক্টেড যোগ করুন</button>
             </div>
 
             <div class="accordion-box" id="accCustom">
@@ -81,14 +97,17 @@
                 </div>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-                <button class="btn btn-info" onclick="backupData()"><i class="fas fa-download"></i> ব্যাকআপ</button>
-                <button class="btn btn-warning" onclick="document.getElementById('restoreInput').click()"><i class="fas fa-upload"></i> রিস্টোর</button>
-                <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreData(event)" />
-                <button class="btn btn-primary" onclick="exportCSV()"><i class="fas fa-file-excel"></i> CSV</button>
-                <span style="font-size:12px;color:var(--text-light);display:flex;align-items:center;gap:4px;margin-left:auto;">
-                    <i class="fas fa-lock"></i> নিরাপদ
-                </span>
+            <div class="data-actions-wrap">
+                <div class="data-actions-top">
+                    <button class="btn btn-info" onclick="backupData()"><i class="fas fa-download"></i> ব্যাকআপ</button>
+                    <button class="btn btn-warning" onclick="document.getElementById('restoreInput').click()"><i class="fas fa-upload"></i> রিস্টোর</button>
+                    <button class="btn btn-primary" onclick="exportCSV()"><i class="fas fa-file-excel"></i> CSV</button>
+                    <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreData(event)" />
+                </div>
+                <div class="data-actions-bottom">
+                    <span class="safe-text"><i class="fas fa-lock"></i> ডেটা নিরাপদ</span>
+                    <button class="btn-clear-all" onclick="clearAll()"><i class="fas fa-trash-alt"></i> সব মুছুন</button>
+                </div>
             </div>
         </div>
     </div>
@@ -98,10 +117,10 @@
         <div class="card">
             <div class="card-header"><i class="fas fa-list-ul"></i> খরচের তালিকা</div>
             <div class="filter-bar">
-                <button class="filter-btn active" data-shift="সব" onclick="filterTable('সব')">সব</button>
-                <button class="filter-btn" data-shift="সকাল" onclick="filterTable('সকাল')">🌅 সকাল</button>
-                <button class="filter-btn" data-shift="দুপুর" onclick="filterTable('দুপুর')">☀️ দুপুর</button>
-                <button class="filter-btn" data-shift="রাত" onclick="filterTable('রাত')">🌙 রাত</button>
+                <button class="filter-btn active" data-shift="সব" onclick="filterTable('সব', this)">সব</button>
+                <button class="filter-btn" data-shift="সকাল" onclick="filterTable('সকাল', this)">🌅 সকাল</button>
+                <button class="filter-btn" data-shift="দুপুর" onclick="filterTable('দুপুর', this)">☀️ দুপুর</button>
+                <button class="filter-btn" data-shift="রাত" onclick="filterTable('রাত', this)">🌙 রাত</button>
                 <input class="search-box" type="text" id="searchInput" placeholder="🔍 আইটেম খুঁজুন..." oninput="render()" />
                 <span class="filter-total" id="filterTotal">ফিল্টার: ০ টাকা</span>
             </div>

@@ -1,44 +1,71 @@
-// ===== মেনু =====
-const menu = {
+ // ===== মেনু =====
+const defaultMenu = {
     'সকাল': [
-        { name: 'ভাত (১ প্লেট)', price: 15 },
-        { name: 'খিচুড়ি', price: 20 },
-        { name: 'ডিম ভাজি', price: 18 },
-        { name: 'ভর্তা', price: 6 }
-    ],
-    'দুপুর': [
+        { name: 'খিচুড়ি (১ প্লেট)', price: 20 },
+        { name: 'খিচুড়ি (হাফ প্লেট)', price: 10 },
         { name: 'ভাত (১ প্লেট)', price: 15 },
         { name: 'ভাত (হাফ প্লেট)', price: 8 },
-        { name: 'ডিম ভাজি', price: 18 },
-        { name: 'ভাজি (সবজি)', price: 18 },
-        { name: 'আলু ভর্তা', price: 6 },
+        { name: 'আলুর ভর্তা', price: 6 },
+        { name: 'ডিম ভাজি', price: 18 }
+    ],
+    'দুপুর': [
+        { name: 'খিচুড়ি (১ প্লেট)', price: 20 },
+        { name: 'খিচুড়ি (হাফ প্লেট)', price: 10 },
+        { name: 'ভাত (১ প্লেট)', price: 15 },
+        { name: 'ভাত (হাফ প্লেট)', price: 8 },
+        { name: 'আলুর ভর্তা', price: 6 },       
         { name: 'মাছ ভর্তা', price: 10 },
-        { name: 'বিরিয়ানি', price: 100 },
-        { name: 'মাছ', price: 50 },
+        { name: 'ডাল ভর্তা', price: 10 },
+        { name: 'ডিম ভাজি', price: 18 },
+        { name: 'সবজি', price: 18 },
+        { name: 'বুটের ডাল', price: 18 },
         { name: 'মুরগি', price: 50 },
         { name: 'গরুর মাংস', price: 60 },
-        { name: 'রোস্ট', price: 90 },
+        { name: 'মাছ', price: 50 },
+        { name: 'মাছের মাথা', price: 60 },
         { name: 'ডিম আলুর ঘাটি', price: 25 },
-        { name: 'বুটের ডাল', price: 18 }
+        { name: 'পাবদা মাছ চরচরি', price: 30 },
+        { name: 'সাদা পোলাও (১ প্লেট)', price: 40 },
+        { name: 'বিরিয়ানি', price: 100 },
+        { name: 'রোস্ট', price: 90 },
+
     ],
     'রাত': [
         { name: 'ভাত (১ প্লেট)', price: 15 },
         { name: 'ভাত (হাফ প্লেট)', price: 8 },
-        { name: 'মাছ', price: 50 },
-        { name: 'মুসগি', price: 50 },
+        { name: 'ডাল ভর্তা', price: 10 },
+        { name: 'মাছ ভর্তা', price: 10 },
+        { name: 'সবজি', price: 18 },
+        { name: 'ডিম ভাজি', price: 18 },
+        { name: 'বুটের ডাল', price: 18 },
         { name: 'ডিম আলুর ঘাটি', price: 25 },
-        { name: 'মাছ চরচরি', price: 30 },
-        { name: 'বুটের ডাল', price: 18 }
+        { name: 'পাবদা মাছ চরচরি', price: 30 },
+        { name: 'মুরগির গলা পাকা', price: 30 },
+        { name: 'মুরগি', price: 50 }
     ]
 };
 
+let menu = JSON.parse(localStorage.getItem('canteenMenu')) || JSON.parse(JSON.stringify(defaultMenu));
 let items = [];
+let customItems = JSON.parse(localStorage.getItem('canteenCustom')) || [];
 let currentFilter = 'সব';
 let theme = 'light';
 let dailyBudget = parseInt(localStorage.getItem('dailyBudget')) || 0;
 let monthlyGoal = parseInt(localStorage.getItem('monthlyGoal')) || 0;
+let editIdx = -1;
 
-// ===== টোস্ট =====
+const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const tk = n => bn(n) + ' টাকা';
+
+function highlightNumbers(name) {
+    return name.replace(/(\d+)/g, '<span class="num">$1</span>');
+}
+
+function toggleAccordion(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('open');
+}
+
 function showToast(msg, type = 'success') {
     const toast = document.getElementById('toast');
     const icon = document.getElementById('toastIcon');
@@ -52,7 +79,6 @@ function showToast(msg, type = 'success') {
     toast._timer = setTimeout(() => toast.classList.remove('show'), 2500);
 }
 
-// ===== থিম =====
 function toggleTheme() {
     theme = theme === 'light' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', theme);
@@ -66,7 +92,6 @@ if (localStorage.getItem('theme') === 'dark') {
     document.querySelector('.theme-btn i').className = 'fas fa-sun';
 }
 
-// ===== ট্যাব =====
 function switchTab(tab) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
@@ -75,12 +100,13 @@ function switchTab(tab) {
     if (tab === 'list' || tab === 'stats' || tab === 'budget') render();
 }
 
-// ===== আইটেম লোড =====
 function loadItemsByShift() {
     const shift = document.getElementById('itemShift').value;
     const container = document.getElementById('itemCheckboxes');
     container.innerHTML = '';
-    menu[shift].forEach(item => {
+
+    const list = [...menu[shift], ...customItems];
+    list.forEach(item => {
         const div = document.createElement('div');
         div.className = 'item-card';
 
@@ -95,11 +121,11 @@ function loadItemsByShift() {
 
         const nameSpan = document.createElement('span');
         nameSpan.className = 'item-name';
-        nameSpan.textContent = item.name;
+        nameSpan.innerHTML = highlightNumbers(item.name);
 
         const priceSpan = document.createElement('span');
         priceSpan.className = 'item-price';
-        priceSpan.textContent = item.price + 'ট';
+        priceSpan.textContent = bn(item.price) + 'ট';
 
         const qtyCtrl = document.createElement('div');
         qtyCtrl.className = 'qty-control';
@@ -108,10 +134,7 @@ function loadItemsByShift() {
         minus.className = 'qty-btn';
         minus.textContent = '−';
         minus.type = 'button';
-        minus.onclick = function(e) {
-            e.stopPropagation();
-            changeQty(this, -1);
-        };
+        minus.onclick = function(e) { e.stopPropagation(); changeQty(this, -1); };
 
         const qtyInput = document.createElement('input');
         qtyInput.type = 'number';
@@ -125,10 +148,7 @@ function loadItemsByShift() {
         plus.className = 'qty-btn';
         plus.textContent = '+';
         plus.type = 'button';
-        plus.onclick = function(e) {
-            e.stopPropagation();
-            changeQty(this, 1);
-        };
+        plus.onclick = function(e) { e.stopPropagation(); changeQty(this, 1); };
 
         qtyCtrl.appendChild(minus);
         qtyCtrl.appendChild(qtyInput);
@@ -151,6 +171,87 @@ function loadItemsByShift() {
         container.appendChild(div);
     });
     updateSelectedCount();
+    renderMenuManage();
+}
+
+function renderMenuManage() {
+    const box = document.getElementById('menuManageList');
+    const shift = document.getElementById('itemShift').value;
+    box.innerHTML = '';
+
+    menu[shift].forEach(item => {
+        const chip = document.createElement('div');
+        chip.className = 'menu-manage-chip';
+        chip.innerHTML = `
+            <span>${item.name}</span>
+            <span class="chip-price">${bn(item.price)}৳</span>
+            <button class="chip-del" title="ডিলিট"><i class="fas fa-times"></i></button>
+        `;
+        chip.querySelector('.chip-del').onclick = function() {
+            if (!confirm('"' + item.name + '" মেনু থেকে মুছে ফেলবেন?')) return;
+            menu[shift] = menu[shift].filter(i => i.name !== item.name);
+            localStorage.setItem('canteenMenu', JSON.stringify(menu));
+            loadItemsByShift();
+            showToast('"' + item.name + '" মেনু থেকে মুছে ফেলা হয়েছে', 'info');
+        };
+        box.appendChild(chip);
+    });
+
+    customItems.forEach((item, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'menu-manage-chip custom';
+        chip.innerHTML = `
+            <span>${item.name}</span>
+            <span class="chip-price">${bn(item.price)}৳</span>
+            <button class="chip-del" title="ডিলিট"><i class="fas fa-times"></i></button>
+        `;
+        chip.querySelector('.chip-del').onclick = function() {
+            if (!confirm('"' + item.name + '" কাস্টম আইটেমটা মুছে ফেলবেন?')) return;
+            customItems.splice(idx, 1);
+            localStorage.setItem('canteenCustom', JSON.stringify(customItems));
+            loadItemsByShift();
+            showToast('"' + item.name + '" মুছে ফেলা হয়েছে', 'info');
+        };
+        box.appendChild(chip);
+    });
+
+    if (!box.children.length) {
+        box.innerHTML = '<div style="font-size:12.5px;color:var(--text-light);padding:4px;">এই বেলায় কোনো আইটেম নেই</div>';
+    }
+}
+
+function addCustomItem() {
+    const nameInput = document.getElementById('customName');
+    const priceInput = document.getElementById('customPrice');
+    const name = nameInput.value.trim();
+    const price = parseFloat(priceInput.value);
+
+    if (!name) { showToast('আইটেমের নাম লিখুন', 'error'); return; }
+    if (isNaN(price) || price <= 0) { showToast('সঠিক দাম লিখুন', 'error'); return; }
+
+    const existing = customItems.find(c => c.name === name);
+    if (existing) {
+        existing.price = price;
+    } else {
+        customItems.push({ name, price });
+    }
+    localStorage.setItem('canteenCustom', JSON.stringify(customItems));
+
+    nameInput.value = '';
+    priceInput.value = '';
+    loadItemsByShift();
+
+    const cards = document.querySelectorAll('#itemCheckboxes .item-card');
+    cards.forEach(card => {
+        const cb = card.querySelector('input[type="checkbox"]');
+        if (cb.value === name) {
+            cb.checked = true;
+            card.classList.add('checked');
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
+    updateSelectedCount();
+    showToast('✅ "' + name + '" আইটেম যোগ হয়েছে!', 'success');
 }
 
 function changeQty(btn, delta) {
@@ -164,20 +265,17 @@ function changeQty(btn, delta) {
 
 function updateSelectedCount() {
     const count = document.querySelectorAll('#itemCheckboxes input[type="checkbox"]:checked').length;
-    document.getElementById('selectedCount').textContent = '✅ সিলেক্ট: ' + count;
+    document.getElementById('selectedCount').textContent = '✅ সিলেক্ট: ' + bn(count);
 }
 
-// ===== সিলেক্টেড যোগ =====
 function addSelectedItems() {
     const date = document.getElementById('itemDate').value;
     const shift = document.getElementById('itemShift').value;
     if (!date) { showToast('তারিখ সিলেক্ট করুন', 'error'); return; }
 
     const cards = document.querySelectorAll('#itemCheckboxes .item-card');
-    let totalItems = 0;
-    let totalPrice = 0;
-    let names = [];
-    let quantities = [];
+    let totalItems = 0, totalPrice = 0;
+    let names = [], quantities = [];
 
     cards.forEach(card => {
         const cb = card.querySelector('input[type="checkbox"]');
@@ -213,10 +311,16 @@ function addSelectedItems() {
         qtyInput.value = 1;
     });
     updateSelectedCount();
-    showToast(totalItems + ' টি আইটেম যোগ হয়েছে! (মোট: ' + totalPrice + ' টাকা)', 'success');
+    showToast(bn(totalItems) + ' টি আইটেম যোগ হয়েছে! (মোট: ' + tk(totalPrice) + ')', 'success');
 }
 
-// ===== রেন্ডার =====
+function formatDate(iso) {
+    if (!iso) return '';
+    const parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    return bn(parts[2]) + '/' + bn(parts[1]) + '/' + bn(parts[0]);
+}
+
 function render() {
     const tbody = document.getElementById('itemList');
     tbody.innerHTML = '';
@@ -236,23 +340,19 @@ function render() {
         const tr = document.createElement('tr');
 
         let qtyDisplay = '';
-        if (item.qty && Array.isArray(item.qty)) {
-            qtyDisplay = item.qty.map(q => q).join(', ');
-        } else if (item.totalQty) {
-            qtyDisplay = item.totalQty;
-        } else if (item.qty) {
-            qtyDisplay = item.qty;
-        }
+        if (item.qty && Array.isArray(item.qty)) qtyDisplay = item.qty.map(q => bn(q)).join(', ');
+        else if (item.totalQty) qtyDisplay = bn(item.totalQty);
+        else if (item.qty) qtyDisplay = bn(item.qty);
 
         tr.innerHTML = `
-            <td>${item.date}</td>
+            <td>${formatDate(item.date)}</td>
             <td>${item.shift}</td>
             <td>${item.name}</td>
             <td>${qtyDisplay}</td>
-            <td>${item.price} টাকা</td>
+            <td>${tk(item.price)}</td>
             <td style="text-align:center;">
                 <div class="entry-actions">
-                    <button class="edit-btn" onclick="editItem(${realIdx})"><i class="fas fa-edit"></i></button>
+                    <button class="edit-btn" onclick="openEdit(${realIdx})"><i class="fas fa-edit"></i></button>
                     <button class="del-btn" onclick="deleteItem(${realIdx})"><i class="fas fa-trash"></i></button>
                 </div>
             </td>
@@ -261,19 +361,18 @@ function render() {
     });
 
     const grand = items.reduce((s, i) => s + i.price, 0);
-    document.getElementById('totalAmount').textContent = 'মোট: ' + grand + ' টাকা';
-    document.getElementById('filterTotal').textContent = 'ফিল্টার: ' + filterTotal + ' টাকা';
+    document.getElementById('totalAmount').textContent = 'মোট: ' + tk(grand);
+    document.getElementById('filterTotal').textContent = 'ফিল্টার: ' + tk(filterTotal);
 
     const today = new Date().toISOString().split('T')[0];
     const now = new Date();
     const m = String(now.getMonth() + 1).padStart(2, '0');
     const y = now.getFullYear();
 
-    document.getElementById('statToday').textContent = items.filter(i => i.date === today).reduce((s, i) => s + i.price, 0);
-    document.getElementById('statMonth').textContent = items.filter(i => i.date.startsWith(y + '-' + m)).reduce((s, i) => s + i
-        .price, 0);
-    document.getElementById('statTotal').textContent = grand;
-    document.getElementById('statEntries').textContent = items.length;
+    document.getElementById('statToday').textContent = bn(items.filter(i => i.date === today).reduce((s, i) => s + i.price, 0));
+    document.getElementById('statMonth').textContent = bn(items.filter(i => i.date.startsWith(y + '-' + m)).reduce((s, i) => s + i.price, 0));
+    document.getElementById('statTotal').textContent = bn(grand);
+    document.getElementById('statEntries').textContent = bn(items.length);
 
     const shifts = ['সকাল', 'দুপুর', 'রাত'];
     const shiftStatsDiv = document.getElementById('shiftStats');
@@ -282,19 +381,17 @@ function render() {
         const total = items.filter(i => i.shift === s).reduce((sum, i) => sum + i.price, 0);
         const count = items.filter(i => i.shift === s).length;
         const div = document.createElement('div');
-        div.style.cssText =
-            `background:var(--bg);padding:12px 20px;border-radius:14px;flex:1;min-width:100px;text-align:center;border:1px solid var(--border);`;
+        div.style.cssText = `background:var(--bg);padding:12px 20px;border-radius:14px;flex:1;min-width:100px;text-align:center;border:1px solid var(--border);`;
         div.innerHTML = `
-            <div style="font-size:24px;font-weight:700;color:var(--primary);">${total} টাকা</div>
-            <div style="font-size:13px;color:var(--text-light);">${s} (${count} টি)</div>
+            <div style="font-size:24px;font-weight:700;color:var(--primary);">${bn(total)} টাকা</div>
+            <div style="font-size:13px;color:var(--text-light);">${s} (${bn(count)} টি)</div>
         `;
         shiftStatsDiv.appendChild(div);
     });
 
-    // ===== মাস অনুযায়ী খরচ =====
     const monthData = {};
     items.forEach(item => {
-        const monthKey = item.date.substring(0, 7); // "2026-08"
+        const monthKey = item.date.substring(0, 7);
         monthData[monthKey] = (monthData[monthKey] || 0) + item.price;
     });
 
@@ -308,8 +405,7 @@ function render() {
     monthContainer.innerHTML = '';
     const sortedMonths = Object.keys(monthData).sort();
     if (sortedMonths.length === 0) {
-        monthContainer.innerHTML =
-            '<div style="padding:10px;color:var(--text-light);text-align:center;width:100%;">কোনো খরচের ডেটা নেই</div>';
+        monthContainer.innerHTML = '<div style="padding:10px;color:var(--text-light);text-align:center;width:100%;">কোনো খরচের ডেটা নেই</div>';
     } else {
         sortedMonths.forEach(monthKey => {
             const [year, month] = monthKey.split('-');
@@ -318,33 +414,28 @@ function render() {
             const div = document.createElement('div');
             div.className = 'month-item';
             div.innerHTML = `
-                <div class="month-name">${monthName} ${year}</div>
-                <div class="month-amount">${total} টাকা</div>
+                <div class="month-name">${monthName} ${bn(year)}</div>
+                <div class="month-amount">${bn(total)} টাকা</div>
             `;
             monthContainer.appendChild(div);
         });
     }
 
-    // ===== বাজেট =====
     updateBudget();
-
     localStorage.setItem('canteenItems', JSON.stringify(items));
 }
 
-// ===== বাজেট =====
 function updateBudget() {
     const today = new Date().toISOString().split('T')[0];
     const todayTotal = items.filter(i => i.date === today).reduce((s, i) => s + i.price, 0);
 
     if (dailyBudget > 0) {
-        document.getElementById('budgetDisplay').textContent = '🎯 দৈনিক বাজেট: ' + dailyBudget + ' টাকা | আজ খরচ: ' +
-            todayTotal + ' টাকা';
+        document.getElementById('budgetDisplay').textContent = '🎯 দৈনিক বাজেট: ' + tk(dailyBudget) + ' | আজ খরচ: ' + tk(todayTotal);
         const pct = Math.min(100, (todayTotal / dailyBudget) * 100);
         const fill = document.getElementById('budgetProgressFill');
         fill.style.width = pct + '%';
         fill.className = 'fill' + (pct > 90 ? ' danger' : pct > 70 ? ' warning' : '');
-        document.getElementById('budgetStatus').textContent = pct > 90 ? '⚠️ সীমা অতিক্রমের কাছাকাছি!' : pct > 70 ?
-            '⚡ সতর্ক থাকুন!' : '✅ আপনি ভালো আছেন!';
+        document.getElementById('budgetStatus').textContent = pct > 90 ? '⚠️ সীমা অতিক্রমের কাছাকাছি!' : pct > 70 ? '⚡ সতর্ক থাকুন!' : '✅ আপনি ভালো আছেন!';
     } else {
         document.getElementById('budgetDisplay').textContent = '📌 বাজেট সেট করা নেই';
         document.getElementById('budgetProgressFill').style.width = '0%';
@@ -357,14 +448,12 @@ function updateBudget() {
     const monthTotal = items.filter(i => i.date.startsWith(y + '-' + m)).reduce((s, i) => s + i.price, 0);
 
     if (monthlyGoal > 0) {
-        document.getElementById('monthlyGoalDisplay').textContent = '🏁 মাসিক গোল: ' + monthlyGoal + ' টাকা | এ পর্যন্ত: ' +
-            monthTotal + ' টাকা';
+        document.getElementById('monthlyGoalDisplay').textContent = '🏁 মাসিক গোল: ' + tk(monthlyGoal) + ' | এ পর্যন্ত: ' + tk(monthTotal);
         const pct = Math.min(100, (monthTotal / monthlyGoal) * 100);
         const fill = document.getElementById('monthlyGoalFill');
         fill.style.width = pct + '%';
         fill.className = 'fill' + (pct > 90 ? ' danger' : pct > 70 ? ' warning' : '');
-        document.getElementById('monthlyGoalStatus').textContent = pct > 90 ? '⚠️ গোল প্রায় পূর্ণ!' : pct > 70 ?
-            '⚡ গোলের কাছাকাছি!' : '✅ চলতে থাকুন!';
+        document.getElementById('monthlyGoalStatus').textContent = pct > 90 ? '⚠️ গোল প্রায় পূর্ণ!' : pct > 70 ? '⚡ গোলের কাছাকাছি!' : '✅ চলতে থাকুন!';
     } else {
         document.getElementById('monthlyGoalDisplay').textContent = '📌 গোল সেট করা নেই';
         document.getElementById('monthlyGoalFill').style.width = '0%';
@@ -378,9 +467,8 @@ function setDailyBudget() {
     dailyBudget = val;
     localStorage.setItem('dailyBudget', dailyBudget);
     render();
-    showToast('✅ দৈনিক বাজেট ' + dailyBudget + ' টাকা সেট করা হয়েছে!', 'success');
+    showToast('✅ দৈনিক বাজেট ' + tk(dailyBudget) + ' সেট হয়েছে!', 'success');
 }
-
 function clearBudget() {
     dailyBudget = 0;
     localStorage.removeItem('dailyBudget');
@@ -388,16 +476,14 @@ function clearBudget() {
     render();
     showToast('বাজেট রিসেট করা হয়েছে', 'info');
 }
-
 function setMonthlyGoal() {
     const val = parseInt(document.getElementById('monthlyGoalInput').value);
     if (isNaN(val) || val <= 0) { showToast('সঠিক টাকার অঙ্ক লিখুন', 'error'); return; }
     monthlyGoal = val;
     localStorage.setItem('monthlyGoal', monthlyGoal);
     render();
-    showToast('✅ মাসিক গোল ' + monthlyGoal + ' টাকা সেট করা হয়েছে!', 'success');
+    showToast('✅ মাসিক গোল ' + tk(monthlyGoal) + ' সেট হয়েছে!', 'success');
 }
-
 function clearMonthlyGoal() {
     monthlyGoal = 0;
     localStorage.removeItem('monthlyGoal');
@@ -406,7 +492,6 @@ function clearMonthlyGoal() {
     showToast('গোল রিসেট করা হয়েছে', 'info');
 }
 
-// ===== ফিল্টার =====
 function filterTable(shift) {
     currentFilter = shift;
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -414,7 +499,6 @@ function filterTable(shift) {
     render();
 }
 
-// ===== ডিলিট / এডিট =====
 function deleteItem(idx) {
     if (confirm('এই এন্ট্রি মুছবেন?')) {
         items.splice(idx, 1);
@@ -423,34 +507,34 @@ function deleteItem(idx) {
     }
 }
 
-function editItem(idx) {
+function openEdit(idx) {
+    editIdx = idx;
     const item = items[idx];
-    const n = prompt('নতুন নাম:', item.name);
-    if (n === null) return;
-    const p = prompt('নতুন দাম:', item.price);
-    if (p === null) return;
-    const d = prompt('তারিখ (YYYY-MM-DD):', item.date);
-    if (d === null) return;
-    const s = prompt('বেলা (সকাল/দুপুর/রাত):', item.shift);
-    if (s === null) return;
-    if (n.trim() && !isNaN(p) && parseFloat(p) > 0 && d && ['সকাল', 'দুপুর', 'রাত'].includes(s.trim())) {
-        items[idx] = { name: n.trim(), price: parseFloat(p), date: d, shift: s.trim(), qty: item.qty,
-            totalQty: item.totalQty };
-        render();
-        showToast('এন্ট্রি আপডেট করা হয়েছে', 'success');
-    } else showToast('ভুল ইনপুট!', 'error');
+    document.getElementById('editName').value = item.name;
+    document.getElementById('editPrice').value = item.price;
+    document.getElementById('editDate').value = item.date;
+    document.getElementById('editShift').value = item.shift;
+    document.getElementById('editModal').classList.add('show');
 }
+function closeEdit() { editIdx = -1; document.getElementById('editModal').classList.remove('show'); }
+function saveEdit() {
+    if (editIdx < 0) return;
+    const name = document.getElementById('editName').value.trim();
+    const price = parseFloat(document.getElementById('editPrice').value);
+    const date = document.getElementById('editDate').value;
+    const shift = document.getElementById('editShift').value;
+    if (!name || isNaN(price) || price <= 0 || !date) { showToast('সব ঘর সঠিকভাবে পূরণ করুন', 'error'); return; }
+    items[editIdx] = { ...items[editIdx], name, price, date, shift };
+    render(); closeEdit(); showToast('এন্ট্রি আপডেট হয়েছে', 'success');
+}
+document.getElementById('editModal').addEventListener('click', function(e) { if (e.target === this) closeEdit(); });
 
-// ===== ক্লিয়ার =====
 function clearAll() {
-    if (confirm('সব ডেটা মুছবেন? এই কাজ ফেরানো যাবে না।')) {
-        items = [];
-        render();
-        showToast('সব ডেটা মুছে ফেলা হয়েছে', 'info');
+    if (confirm('সব খরচের ডেটা মুছবেন? এই কাজ ফেরানো যাবে না।')) {
+        items = []; render(); showToast('সব ডেটা মুছে ফেলা হয়েছে', 'info');
     }
 }
 
-// ===== ব্যাকআপ =====
 function backupData() {
     if (!items.length) { showToast('কোনো ডেটা নেই!', 'error'); return; }
     const a = document.createElement('a');
@@ -471,7 +555,7 @@ function restoreData(e) {
             if (confirm('পুরনো ডেটা মুছে নতুন ডেটা লোড করবেন?')) {
                 items = data;
                 render();
-                showToast('✅ ' + items.length + ' টি ডেটা রিস্টোর হয়েছে!', 'success');
+                showToast('✅ ' + bn(items.length) + ' টি ডেটা রিস্টোর হয়েছে!', 'success');
             }
         } catch (err) { showToast('❌ ভুল ফাইল! সঠিক JSON ব্যাকআপ ফাইল দিন।', 'error'); }
     };
@@ -479,7 +563,6 @@ function restoreData(e) {
     e.target.value = '';
 }
 
-// ===== CSV এক্সপোর্ট =====
 function exportCSV() {
     if (!items.length) { showToast('কোনো ডেটা নেই!', 'error'); return; }
     let csv = 'তারিখ,বেলা,আইটেম,পরিমাণ,দাম\n';
@@ -490,7 +573,7 @@ function exportCSV() {
         else if (item.qty) qty = item.qty;
         csv += `${item.date},${item.shift},"${item.name}",${qty},${item.price}\n`;
     });
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'canteen_data_' + new Date().toISOString().split('T')[0] + '.csv';
@@ -498,7 +581,6 @@ function exportCSV() {
     showToast('✅ CSV ফাইল ডাউনলোড হয়েছে!', 'success');
 }
 
-// ===== লোড =====
 window.onload = function() {
     document.getElementById('itemDate').value = new Date().toISOString().split('T')[0];
     loadItemsByShift();

@@ -1,4 +1,4 @@
- // ===== মেনু =====
+// ===== মেনু =====
 const defaultMenu = {
     'সকাল': [
         { name: 'খিচুড়ি (১ প্লেট)', price: 20 },
@@ -45,11 +45,11 @@ const defaultMenu = {
     ]
 };
 
+
 let menu = JSON.parse(localStorage.getItem('canteenMenu')) || JSON.parse(JSON.stringify(defaultMenu));
 let items = [];
 let customItems = JSON.parse(localStorage.getItem('canteenCustom')) || [];
 let currentFilter = 'সব';
-let theme = 'light';
 let dailyBudget = parseInt(localStorage.getItem('dailyBudget')) || 0;
 let monthlyGoal = parseInt(localStorage.getItem('monthlyGoal')) || 0;
 let editIdx = -1;
@@ -61,6 +61,45 @@ function highlightNumbers(name) {
     return name.replace(/(\d+)/g, '<span class="num">$1</span>');
 }
 
+// ===== থিম কন্ট্রোল (এখানেই আসল ফিক্স) =====
+function toggleThemeMenu(e) {
+    if(e) e.stopPropagation();
+    document.getElementById('themeMenu').classList.toggle('show');
+}
+
+// বাইরে ক্লিক করলে মেনু বন্ধ হবে
+document.addEventListener('click', function(e) {
+    const menu = document.getElementById('themeMenu');
+    if (menu && menu.classList.contains('show') && !e.target.closest('.theme-selector')) {
+        menu.classList.remove('show');
+    }
+});
+
+function setTheme(themeName, e) {
+    if(e) e.stopPropagation();
+    
+    // HTML ট্যাগে data-theme সেট করা
+    if (themeName === 'light') {
+        document.documentElement.removeAttribute('data-theme');
+    } else {
+        document.documentElement.setAttribute('data-theme', themeName);
+    }
+    
+    // লোকাল স্টোরেজে সেভ করা
+    localStorage.setItem('appTheme', themeName);
+    
+    // মেনু বন্ধ করা
+    document.getElementById('themeMenu').classList.remove('show');
+    showToast('থিম পরিবর্তন করা হয়েছে', 'success');
+}
+
+// পেজ লোড হওয়ার সময় সেভ করা থিম অ্যাপ্লাই করা
+const savedTheme = localStorage.getItem('appTheme');
+if (savedTheme && savedTheme !== 'light') {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+}
+
+// ===== সাধারণ ফাংশন =====
 function toggleAccordion(id) {
     const el = document.getElementById(id);
     el.classList.toggle('open');
@@ -79,24 +118,11 @@ function showToast(msg, type = 'success') {
     toast._timer = setTimeout(() => toast.classList.remove('show'), 2500);
 }
 
-function toggleTheme() {
-    theme = theme === 'light' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', theme);
-    const btn = document.querySelector('.theme-btn i');
-    btn.className = theme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
-    localStorage.setItem('theme', theme);
-}
-if (localStorage.getItem('theme') === 'dark') {
-    theme = 'dark';
-    document.documentElement.setAttribute('data-theme', 'dark');
-    document.querySelector('.theme-btn i').className = 'fas fa-sun';
-}
-
-function switchTab(tab) {
+function switchTab(tab, btn) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
     document.getElementById('tab-' + tab).classList.add('active');
-    document.querySelector(`.tab-btn[onclick="switchTab('${tab}')"]`).classList.add('active');
+    if(btn) btn.classList.add('active');
     if (tab === 'list' || tab === 'stats' || tab === 'budget') render();
 }
 
@@ -381,7 +407,7 @@ function render() {
         const total = items.filter(i => i.shift === s).reduce((sum, i) => sum + i.price, 0);
         const count = items.filter(i => i.shift === s).length;
         const div = document.createElement('div');
-        div.style.cssText = `background:var(--bg);padding:12px 20px;border-radius:14px;flex:1;min-width:100px;text-align:center;border:1px solid var(--border);`;
+        div.style.cssText = `background:var(--bg);padding:12px 20px;border-radius:14px;flex:1;min-width:100px;text-align:center;border:1px solid var(--border);color:var(--text);`;
         div.innerHTML = `
             <div style="font-size:24px;font-weight:700;color:var(--primary);">${bn(total)} টাকা</div>
             <div style="font-size:13px;color:var(--text-light);">${s} (${bn(count)} টি)</div>
@@ -492,10 +518,10 @@ function clearMonthlyGoal() {
     showToast('গোল রিসেট করা হয়েছে', 'info');
 }
 
-function filterTable(shift) {
+function filterTable(shift, btn) {
     currentFilter = shift;
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    document.querySelector(`.filter-btn[data-shift="${shift}"]`).classList.add('active');
+    if(btn) btn.classList.add('active');
     render();
 }
 
